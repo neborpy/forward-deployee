@@ -46,17 +46,18 @@ def test_current_weather_returns_typed_dict(client):
     with patch.object(client.session, "get", return_value=make_resp(200, WEATHER_JSON)):
         result = client.get_current_weather("Hanoi")
     assert result == {
-        "city": "Hanoi", "country": "VN", "temp_c": 25.0,
-        "feels_like_c": 27.5, "humidity": 80, "description": "light rain",
+        "city": "Hanoi", "country": "VN", "temp": 25.0,
+        "feels_like": 27.5, "humidity": 80, "description": "light rain",
+        "units": "metric",
     }
-    assert isinstance(result["temp_c"], float)
+    assert isinstance(result["temp"], float)
     assert isinstance(result["humidity"], int)
 
 
 def test_forecast_returns_list_of_dicts(client):
     with patch.object(client.session, "get", return_value=make_resp(200, FORECAST_JSON)):
         result = client.get_forecast("Hanoi", days=1)
-    assert result == [{"time": "2026-12-07 00:00:00", "temp_c": 20.0, "description": "clear sky"}]
+    assert result == [{"time": "2026-12-07 00:00:00", "temp": 20.0, "description": "clear sky"}]
 
 
 # ---------- invalid input raises ApiClientError ----------
@@ -156,5 +157,36 @@ def test_different_cities_cached_separately(client):
     with patch.object(client.session, "get", return_value=make_resp(200, WEATHER_JSON)) as mock_get:
         client.get_current_weather("Hanoi")
         client.get_current_weather("Paris")
+    assert mock_get.call_count == 2
+
+
+# ---------- units and cache control (Week 2) ----------
+
+def test_default_units_is_metric(client):
+    with patch.object(client.session, "get", return_value=make_resp(200, WEATHER_JSON)) as mock_get:
+        client.get_current_weather("Hanoi")
+    assert mock_get.call_args.kwargs["params"]["units"] == "metric"
+    assert client.unit_symbol == "°C"
+
+
+def test_imperial_units_sent_to_api():
+    client = ApiClient(FAKE_KEY, units="imperial")
+    with patch.object(client.session, "get", return_value=make_resp(200, WEATHER_JSON)) as mock_get:
+        result = client.get_current_weather("Hanoi")
+    assert mock_get.call_args.kwargs["params"]["units"] == "imperial"
+    assert result["units"] == "imperial"
+    assert client.unit_symbol == "°F"
+
+
+def test_invalid_units_raises():
+    with pytest.raises(ApiClientError, match="Invalid units 'kelvin'"):
+        ApiClient(FAKE_KEY, units="kelvin")
+
+
+def test_clear_cache_forces_refetch(client):
+    with patch.object(client.session, "get", return_value=make_resp(200, WEATHER_JSON)) as mock_get:
+        client.get_current_weather("Hanoi")
+        client.clear_cache()
+        client.get_current_weather("Hanoi")
     assert mock_get.call_count == 2
     

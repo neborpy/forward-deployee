@@ -17,12 +17,13 @@ def main() -> None:
 
         now = client.get_current_weather(city)
         print(f"Current weather in {now['city']}, {now['country']}")
-        print(f"  {now['temp_c']:.1f}°C, {now['description']}")
-        print(f"  Feels like {now['feels_like_c']:.1f}°C, humidity {now['humidity']}%\n")
+        u = client.unit_symbol
+        print(f"  {now['temp']:.1f}{u}, {now['description']}")
+        print(f"  Feels like {now['feels_like']:.1f}{u}, humidity {now['humidity']}%\n")
 
         print("Forecast (next 2 days, 3-hour steps):")
         for f in client.get_forecast(city, days=2):
-            print(f"  {f['time']}  {f['temp_c']:>5.1f}°C  {f['description']}")
+            print(f"  {f['time']}  {f['temp']:>5.1f}{u}  {f['description']}")
 
         # Same request again: served from cache, no extra API call
         client.get_current_weather(city)

@@ -3,6 +3,16 @@
 A small Python wrapper around the OpenWeatherMap API, with clean return data, a single
 `ApiClientError` for every failure, retries for transient errors, and a 5-minute in-memory cache.
 
+## Client scenario: TravelCo
+
+TravelCo is a small travel agency that sends staff to client sites in five cities.
+Every morning, their operations team checks this dashboard to see current weather
+in each city and decide whether any trip needs to be rescheduled or needs extra
+preparation. The list of cities changes as TravelCo wins or loses clients, and the
+operations team wants to add or remove cities, rename how they appear, and set
+temperature alerts themselves, by editing a config file, without asking an
+engineer to change code.
+
 ## Setup
 
 1. Get a free API key at https://openweathermap.org/api (new keys can take a while to activate).
