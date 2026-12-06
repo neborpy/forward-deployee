@@ -1,28 +1,38 @@
+"""CLI: python -m forward_deployee.main [CITY]"""
+
 import os
 import sys
+
 from dotenv import load_dotenv
-from weather_client import ApiClient, ApiClientError
+
+from forward_deployee.weather_client import ApiClient, ApiClientError
 
 
-def main():
+def main() -> None:
     load_dotenv()
-    city = sys.argv[1] if len(sys.argv) > 1 else "Hanoi"
+    city = " ".join(sys.argv[1:]) or "Hanoi"
 
     try:
         client = ApiClient(os.getenv("OPENWEATHER_API_KEY"))
 
         now = client.get_current_weather(city)
-        print(f"{now['city']}, {now['country']}: {now['temp_c']}°C, {now['description']}")
-        print(f"Cảm giác như {now['feels_like_c']}°C, độ ẩm {now['humidity']}%\n")
+        print(f"Current weather in {now['city']}, {now['country']}")
+        print(f"  {now['temp_c']:.1f}°C, {now['description']}")
+        print(f"  Feels like {now['feels_like_c']:.1f}°C, humidity {now['humidity']}%\n")
 
-        print("Dự báo:")
+        print("Forecast (next 2 days, 3-hour steps):")
         for f in client.get_forecast(city, days=2):
-            print(f"  {f['time']}  {f['temp_c']:>5}°C  {f['description']}")
+            print(f"  {f['time']}  {f['temp_c']:>5.1f}°C  {f['description']}")
+
+        # Same request again: served from cache, no extra API call
+        client.get_current_weather(city)
+        print("\nRepeated request served from cache.")
 
     except ApiClientError as e:
-        print(f"Lỗi: {e}", file=sys.stderr)
+        print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
 
 if __name__ == "__main__":
     main()
+    
