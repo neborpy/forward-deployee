@@ -64,4 +64,32 @@ def test_all_items_failing_still_returns_rows():
 
 def test_empty_items_returns_empty_list():
     assert fetch_rows(FakeClient(), []) == []
+
+
+# ---------- freshness helpers (Step 8) ----------
+
+from datetime import datetime, timedelta
+
+from forward_deployee.dashboard import format_age, is_stale
+
+T0 = datetime(2026, 12, 6, 9, 0, 0)
+
+
+def test_no_data_yet_is_stale():
+    assert is_stale(None, T0, 10)
+
+
+def test_fresh_data_is_not_stale():
+    assert not is_stale(T0, T0 + timedelta(minutes=9, seconds=59), 10)
+
+
+def test_data_older_than_interval_is_stale():
+    assert is_stale(T0, T0 + timedelta(minutes=10), 10)
+
+
+def test_format_age():
+    assert format_age(T0, T0 + timedelta(seconds=30)) == "just now"
+    assert format_age(T0, T0 + timedelta(minutes=3, seconds=10)) == "3 min ago"
+    assert format_age(T0, T0 + timedelta(hours=2, minutes=5)) == "2 h ago"
+    assert format_age(T0, T0 - timedelta(seconds=5)) == "just now"   # clock skew safe
     
