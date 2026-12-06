@@ -24,12 +24,6 @@ st.set_page_config(page_title="ClientBridge dashboard", page_icon="🌤️", lay
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-:root {
-  --bg: #F5F3EE; --surface: #FFFFFF; --ink: #1A1A1A; --muted: #6B6760; --line: #E4E0D8;
-  --accent: #2F5D50;
-  --ok: #15803D; --ok-bg: #ECFDF3; --heat: #C2410C; --heat-bg: #FFF1E8;
-  --cold: #1D4ED8; --cold-bg: #EAF1FF; --err: #B42318; --err-bg: #FEF3F2;
-}
 .stApp { background: var(--bg); }
 [data-testid="stHeader"] { background: transparent; }
 .block-container, [data-testid="stMainBlockContainer"] { padding-top: 2.5rem; max-width: 1180px; }
@@ -43,19 +37,19 @@ html, body, .stApp, .stApp p, .stApp button {
 .cb-live { display: inline-flex; align-items: center; gap: .45rem; font-size: .82rem; color: var(--muted);
   background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .3rem .75rem; }
 .cb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
-  box-shadow: 0 0 0 3px rgba(21,128,61,.15); }
+  box-shadow: 0 0 0 3px var(--dot-ring); }
 /* Refresh button: a small patch of sky */
 .stButton button {
-  background: linear-gradient(135deg, #5B9BD5 0%, #8EC5E8 55%, #FFD58A 100%);
+  background: var(--btn-sky);
   background-size: 160% 160%; background-position: 0% 50%;
   color: #fff; border: 0; border-radius: 999px; padding: .55rem 1.2rem; font-weight: 600;
-  box-shadow: 0 6px 16px -6px rgba(66, 133, 196, .55), inset 0 1px 0 rgba(255,255,255,.45);
+  box-shadow: var(--btn-shadow), inset 0 1px 0 rgba(255,255,255,.35);
   transition: background-position .5s ease, transform .15s ease, box-shadow .2s ease;
 }
-.stButton button p { color: #fff; font-weight: 600; text-shadow: 0 1px 2px rgba(30, 70, 110, .35); }
+.stButton button p { color: #fff; font-weight: 600; text-shadow: var(--btn-text-shadow); }
 .stButton button:hover {
   background-position: 100% 50%; color: #fff; transform: translateY(-1px);
-  box-shadow: 0 10px 22px -8px rgba(240, 170, 70, .6), inset 0 1px 0 rgba(255,255,255,.5);
+  box-shadow: var(--btn-shadow-hover), inset 0 1px 0 rgba(255,255,255,.4);
 }
 .stButton button:active { transform: translateY(0); }
 .stButton button:focus:not(:active) { color: #fff; border: 0; }
@@ -69,7 +63,7 @@ html, body, .stApp, .stApp p, .stApp button {
 .cb-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--ok); }
 .cb-card.heat::before { background: var(--heat); }
 .cb-card.cold::before { background: var(--cold); }
-.cb-card.error { border-style: dashed; border-color: #F1B5AF; background: #FFFBFA; }
+.cb-card.error { border-style: dashed; border-color: var(--err-line); background: var(--err-surface); }
 .cb-card.error::before { background: var(--err); }
 .cb-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .cb-label { font-size: .74rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -94,11 +88,59 @@ html, body, .stApp, .stApp p, .stApp button {
 .cb-err-msg { margin-top: .9rem; font-weight: 600; color: var(--err); font-size: .95rem; }
 .cb-hint { margin-top: .5rem; font-size: .82rem; color: var(--muted); }
 .cb-hint code { background: var(--err-bg); color: var(--err); padding: .05rem .35rem; border-radius: 4px; }
-.cb-config-error { background: var(--surface); border: 1px dashed #F1B5AF; border-radius: 16px; padding: 1.4rem; margin-top: 1.5rem; }
+.cb-config-error { background: var(--surface); border: 1px dashed var(--err-line); border-radius: 16px; padding: 1.4rem; margin-top: 1.5rem; }
+[data-testid="stButtonGroup"] button { background: var(--surface); color: var(--muted);
+  border: 1px solid var(--line); font-size: .8rem; }
+[data-testid="stButtonGroup"] button[aria-checked="true"] {
+  background: var(--chip-active) !important; color: var(--ink) !important;
+  border-color: var(--line) !important; font-weight: 600; }
+[data-testid="stButtonGroup"] button p { color: inherit; }
+[data-testid="stSpinner"], [data-testid="stSpinner"] p { color: var(--muted); }
+[data-testid="stTooltipContent"], [data-testid="stTooltipContent"] p { background: var(--surface); color: var(--ink); }
 @media (max-width: 720px) { .cb-stats { grid-template-columns: repeat(2, 1fr); } }
 </style>
 """
+LIGHT_VARS = """
+  --bg: #F5F3EE; --surface: #FFFFFF; --ink: #1A1A1A; --muted: #6B6760; --line: #E4E0D8;
+  --accent: #2F5D50; --chip-active: #ECE8DF;
+  --ok: #15803D; --ok-bg: #ECFDF3; --heat: #C2410C; --heat-bg: #FFF1E8;
+  --cold: #1D4ED8; --cold-bg: #EAF1FF; --err: #B42318; --err-bg: #FEF3F2;
+  --err-line: #F1B5AF; --err-surface: #FFFBFA; --dot-ring: rgba(21,128,61,.15);
+  /* daytime sky that warms into sunrise on hover */
+  --btn-sky: linear-gradient(135deg, #5B9BD5 0%, #8EC5E8 55%, #FFD58A 100%);
+  --btn-shadow: 0 6px 16px -6px rgba(66,133,196,.55);
+  --btn-shadow-hover: 0 10px 22px -8px rgba(240,170,70,.6);
+  --btn-text-shadow: 0 1px 2px rgba(30,70,110,.35);
+"""
+
+DARK_VARS = """
+  --bg: #0E1318; --surface: #161D25; --ink: #E9E6E0; --muted: #96A1AC; --line: #26313C;
+  --accent: #8CC7B0; --chip-active: #22303C;
+  --ok: #4ADE80; --ok-bg: rgba(74,222,128,.12); --heat: #FB923C; --heat-bg: rgba(251,146,60,.14);
+  --cold: #7CB4FF; --cold-bg: rgba(124,180,255,.14); --err: #F87171; --err-bg: rgba(248,113,113,.12);
+  --err-line: #5C2B2B; --err-surface: #1C1518; --dot-ring: rgba(74,222,128,.18);
+  /* night sky that glows into moonlight on hover */
+  --btn-sky: linear-gradient(135deg, #1B2A4A 0%, #34507E 55%, #8F86D6 100%);
+  --btn-shadow: 0 6px 18px -6px rgba(110,120,220,.45);
+  --btn-shadow-hover: 0 10px 24px -8px rgba(180,170,255,.55);
+  --btn-text-shadow: 0 1px 2px rgba(0,0,0,.45);
+"""
+
+
+def theme_css(mode: str) -> str:
+    """Light palette by default; dark when chosen, or when the OS is dark in Auto mode."""
+    css = f":root {{{LIGHT_VARS}}}"
+    if mode == "Night":
+        css += f":root {{{DARK_VARS}}}"
+    elif mode == "Auto":
+        css += f"@media (prefers-color-scheme: dark) {{ :root {{{DARK_VARS}}} }}"
+    return f"<style>{css}</style>"
+
+
 st.markdown(CSS, unsafe_allow_html=True)
+# Theme is applied first so even the config-error page gets the right colors.
+# The switch below (key="theme") stores the choice in session_state.
+st.markdown(theme_css(st.session_state.get("theme") or "Auto"), unsafe_allow_html=True)
 
 e = html.escape  # config values are user-edited text: always escape before putting them in HTML
 
@@ -141,7 +183,14 @@ except ApiClientError as err:
 # ---------- header ----------
 left, right = st.columns([5, 1.4], vertical_alignment="bottom")
 with right:
-    refresh_clicked = st.button("🌤️  Refresh data", help="Fetch the latest weather from the live API")
+    theme = st.segmented_control(
+        "Theme", ["Auto", "Day", "Night"], default="Auto",
+        key="theme", label_visibility="collapsed",
+    ) or "Auto"  # clicking the active option deselects it; fall back to Auto
+    button_icon = "🌙" if theme == "Night" else "🌤️"
+    refresh_clicked = st.button(
+        f"{button_icon}  Refresh data", help="Fetch the latest weather from the live API"
+    )
 
 state = st.session_state
 config_key = json.dumps({"units": config["units"], "items": config["items"]}, sort_keys=True)
