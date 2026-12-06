@@ -1,0 +1,67 @@
+from forward_deployee.dashboard import fetch_rows
+from forward_deployee.weather_client import ApiClientError
+
+
+class FakeClient:
+    """Stands in for ApiClient: no network, predictable results."""
+
+    def __init__(self, bad_cities=(), crash_cities=()):
+        self.bad_cities = set(bad_cities)
+        self.crash_cities = set(crash_cities)
+        self.calls = []
+
+    def get_current_weather(self, city):
+        self.calls.append(city)
+        if city in self.bad_cities:
+            raise ApiClientError(f"City not found: '{city}'.")
+        if city in self.crash_cities:
+            raise RuntimeError("secret details that must not be shown")
+        return {"city": city, "country": "XX", "temp": 20.0, "feels_like": 19.0,
+                "humidity": 50, "description": "clear sky", "units": "metric"}
+
+
+def items(*cities):
+    return [{"city": c, "label": f"{c} label", "alert_temp_above": None,
+             "alert_temp_below": None} for c in cities]
+
+
+def test_all_items_ok():
+    rows = fetch_rows(FakeClient(), items("Hanoi", "London"))
+    assert [r["ok"] for r in rows] == [True, True]
+    assert rows[0]["label"] == "Hanoi label"
+    assert rows[0]["data"]["temp"] == 20.0
+
+
+def test_one_bad_item_does_not_break_the_others():
+    rows = fetch_rows(FakeClient(bad_cities={"Singaporee"}), items("Hanoi", "Singaporee", "Tokyo"))
+    assert [r["ok"] for r in rows] == [True, False, True]
+    assert rows[1]["error"] == "City not found: 'Singaporee'."
+    assert "data" not in rows[1]
+
+
+def test_rows_keep_config_order():
+    rows = fetch_rows(FakeClient(bad_cities={"B"}), items("C", "B", "A"))
+    assert [r["city"] for r in rows] == ["C", "B", "A"]
+
+
+def test_every_item_is_fetched_once():
+    client = FakeClient(bad_cities={"B"})
+    fetch_rows(client, items("A", "B", "C"))
+    assert client.calls == ["A", "B", "C"]
+
+
+def test_unexpected_exception_is_contained_and_not_leaked():
+    rows = fetch_rows(FakeClient(crash_cities={"Hanoi"}), items("Hanoi", "London"))
+    assert rows[0] == {"label": "Hanoi label", "city": "Hanoi", "ok": False,
+                       "error": "Unexpected error (RuntimeError)."}
+    assert rows[1]["ok"] is True
+
+
+def test_all_items_failing_still_returns_rows():
+    rows = fetch_rows(FakeClient(bad_cities={"A", "B"}), items("A", "B"))
+    assert len(rows) == 2 and not any(r["ok"] for r in rows)
+
+
+def test_empty_items_returns_empty_list():
+    assert fetch_rows(FakeClient(), []) == []
+    

@@ -1,0 +1,12 @@
+{
+  "client_name": "TravelCo",
+  "units": "metric",
+  "refresh_interval_minutes": 10,
+  "items": [
+    { "city": "Hanoi", "label": "Hanoi office", "alert_temp_above": 35 },
+    { "city": "Ho Chi Minh City", "label": "HCMC office", "alert_temp_above": 35 },
+    { "city": "Singaporee", "label": "Singapore client site" },
+    { "city": "London", "label": "London client site", "alert_temp_below": 0 },
+    { "city": "Tokyo", "label": "Tokyo client site", "alert_temp_below": 0 }
+  ]
+}
