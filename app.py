@@ -46,6 +46,8 @@ html, body, .stApp, .stApp p, .stApp button {
   box-shadow: var(--btn-shadow), inset 0 1px 0 rgba(255,255,255,.35);
   transition: background-position .5s ease, transform .15s ease, box-shadow .2s ease;
 }
+/* Icon comes from the theme (sun by day, moon by night), so Auto mode follows the OS too */
+.stButton button p::before { content: var(--btn-icon); margin-right: .45rem; }
 .stButton button p { color: #fff; font-weight: 600; text-shadow: var(--btn-text-shadow); }
 .stButton button:hover {
   background-position: 100% 50%; color: #fff; transform: translateY(-1px);
@@ -106,6 +108,7 @@ LIGHT_VARS = """
   --ok: #15803D; --ok-bg: #ECFDF3; --heat: #C2410C; --heat-bg: #FFF1E8;
   --cold: #1D4ED8; --cold-bg: #EAF1FF; --err: #B42318; --err-bg: #FEF3F2;
   --err-line: #F1B5AF; --err-surface: #FFFBFA; --dot-ring: rgba(21,128,61,.15);
+  --btn-icon: "🌤️";
   /* daytime sky that warms into sunrise on hover */
   --btn-sky: linear-gradient(135deg, #5B9BD5 0%, #8EC5E8 55%, #FFD58A 100%);
   --btn-shadow: 0 6px 16px -6px rgba(66,133,196,.55);
@@ -119,6 +122,7 @@ DARK_VARS = """
   --ok: #4ADE80; --ok-bg: rgba(74,222,128,.12); --heat: #FB923C; --heat-bg: rgba(251,146,60,.14);
   --cold: #7CB4FF; --cold-bg: rgba(124,180,255,.14); --err: #F87171; --err-bg: rgba(248,113,113,.12);
   --err-line: #5C2B2B; --err-surface: #1C1518; --dot-ring: rgba(74,222,128,.18);
+  --btn-icon: "🌙";
   /* night sky that glows into moonlight on hover */
   --btn-sky: linear-gradient(135deg, #1B2A4A 0%, #34507E 55%, #8F86D6 100%);
   --btn-shadow: 0 6px 18px -6px rgba(110,120,220,.45);
@@ -187,9 +191,8 @@ with right:
         "Theme", ["Auto", "Day", "Night"], default="Auto",
         key="theme", label_visibility="collapsed",
     ) or "Auto"  # clicking the active option deselects it; fall back to Auto
-    button_icon = "🌙" if theme == "Night" else "🌤️"
     refresh_clicked = st.button(
-        f"{button_icon}  Refresh data", help="Fetch the latest weather from the live API"
+        "Refresh data", help="Fetch the latest weather from the live API"
     )
 
 state = st.session_state
@@ -217,22 +220,22 @@ with left:
         unsafe_allow_html=True,
     )
 
-# ---------- alerts (preview only: moves into fetch_rows in Step 9) ----------
+# ---------- status per card (alerts are computed in fetch_rows) ----------
 unit = client.unit_symbol
 
 
-def alert_for(row: dict, item: dict) -> tuple[str, str]:
+def status_for(row: dict) -> tuple[str, str]:
+    """Card status and the note shown under it."""
     if not row["ok"]:
-        return "error", "Error"
-    t = row["data"]["temp"]
-    if item["alert_temp_above"] is not None and t > item["alert_temp_above"]:
-        return "heat", f"Above {item['alert_temp_above']:g}{unit} threshold"
-    if item["alert_temp_below"] is not None and t < item["alert_temp_below"]:
-        return "cold", f"Below {item['alert_temp_below']:g}{unit} threshold"
-    return "ok", ""
+        return "error", ""
+    alert = row.get("alert")
+    if alert is None:
+        return "ok", ""
+    direction = "Above" if alert["kind"] == "heat" else "Below"
+    return alert["kind"], f"{direction} {alert['threshold']:g}{unit} threshold"
 
 
-statuses = [alert_for(r, i) for r, i in zip(rows, config["items"])]
+statuses = [status_for(r) for r in rows]
 n_err = sum(s == "error" for s, _ in statuses)
 n_alert = sum(s in ("heat", "cold") for s, _ in statuses)
 

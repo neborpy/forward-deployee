@@ -92,4 +92,54 @@ def test_format_age():
     assert format_age(T0, T0 + timedelta(minutes=3, seconds=10)) == "3 min ago"
     assert format_age(T0, T0 + timedelta(hours=2, minutes=5)) == "2 h ago"
     assert format_age(T0, T0 - timedelta(seconds=5)) == "just now"   # clock skew safe
+
+
+# ---------- alerts (Step 9) ----------
+
+from forward_deployee.dashboard import check_alert
+
+
+def alert_item(above=None, below=None):
+    return {"city": "X", "label": "X", "alert_temp_above": above, "alert_temp_below": below}
+
+
+def test_no_thresholds_means_no_alert():
+    assert check_alert(50.0, alert_item()) is None
+
+
+def test_heat_alert_above_threshold():
+    assert check_alert(36.4, alert_item(above=35)) == {"kind": "heat", "threshold": 35}
+
+
+def test_cold_alert_below_threshold():
+    assert check_alert(-1.5, alert_item(below=0)) == {"kind": "cold", "threshold": 0}
+
+
+def test_exactly_at_threshold_is_not_an_alert():
+    assert check_alert(35.0, alert_item(above=35)) is None
+    assert check_alert(0.0, alert_item(below=0)) is None
+
+
+def test_within_range_with_both_thresholds():
+    assert check_alert(20.0, alert_item(above=35, below=0)) is None
+
+
+def test_fetch_rows_attaches_alerts():
+    class HotClient(FakeClient):
+        def get_current_weather(self, city):
+            data = super().get_current_weather(city)
+            data["temp"] = {"Hot": 40.0, "Cold": -5.0}.get(city, 20.0)
+            return data
+
+    items_ = [
+        {"city": "Hot", "label": "Hot", "alert_temp_above": 35, "alert_temp_below": None},
+        {"city": "Cold", "label": "Cold", "alert_temp_above": None, "alert_temp_below": 0},
+        {"city": "Mild", "label": "Mild", "alert_temp_above": 35, "alert_temp_below": 0},
+        {"city": "Bad", "label": "Bad", "alert_temp_above": 35, "alert_temp_below": None},
+    ]
+    rows = fetch_rows(HotClient(bad_cities={"Bad"}), items_)
+    assert rows[0]["alert"] == {"kind": "heat", "threshold": 35}
+    assert rows[1]["alert"] == {"kind": "cold", "threshold": 0}
+    assert rows[2]["alert"] is None
+    assert "alert" not in rows[3]          # failed rows have an error, not an alert
     
